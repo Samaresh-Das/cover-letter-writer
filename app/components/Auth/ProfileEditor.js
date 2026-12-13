@@ -299,6 +299,7 @@ export default function ProfileEditor({ user, onSaved }) {
             onChange={change}
             errors={errors}
             disabled={!ready}
+            collapsibleOptionalLinks
           />
           {status === "error" && (
             <p className={styles.loadError} role="alert">

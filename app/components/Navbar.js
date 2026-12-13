@@ -36,12 +36,6 @@ const navItems = [
     description: "Optimize resumes for job descriptions",
     icon: FaFileAlt,
   },
-  {
-    href: "/profile",
-    label: "Profile",
-    description: "Manage saved links and preferences",
-    icon: FaIdCard,
-  },
 ];
 
 function isActivePath(pathname, href) {
@@ -379,6 +373,16 @@ export const Navbar = () => {
                           ))}
                         </div>
 
+                        {/* # Profile belongs to the account menu on every screen size. */}
+                        <div className="border-t border-slate-100 p-2">
+                          <MenuLink
+                            href="/profile"
+                            icon={FaIdCard}
+                            label="Profile"
+                            description="Edit your developer background and preferences"
+                            onClick={() => setIsDropdownOpen(false)}
+                          />
+                        </div>
                         <div className="border-t border-slate-100 p-2">
                           <MenuLink
                             href="/pricing"

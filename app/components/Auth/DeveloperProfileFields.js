@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import {
   ROLES,
   YOE_OPTIONS,
@@ -9,11 +9,62 @@ import {
 } from "../../../lib/profile/fields";
 import styles from "./DeveloperProfile.module.css";
 
+// # Native details/summary keeps the optional fields keyboard-accessible without
+// # unmounting them. Validation opens the section so a hidden invalid URL can be fixed.
+function OptionalLinksSection({ collapsible, hasErrors, children }) {
+  const disclosure = useRef(null);
+  useEffect(() => {
+    if (hasErrors && disclosure.current) disclosure.current.open = true;
+  }, [hasErrors]);
+  if (!collapsible)
+    return (
+      <section className={styles.fieldSection}>
+        <h3>Optional Links</h3>
+        {children}
+      </section>
+    );
+  return (
+    <details
+      className={styles.optionalDisclosure}
+      data-invalid={hasErrors}
+      ref={disclosure}
+      onInvalidCapture={() => {
+        if (disclosure.current) disclosure.current.open = true;
+      }}
+    >
+      <summary>
+        <span>
+          <strong>Optional Links</strong>
+          <small>
+            {hasErrors
+              ? "A link needs attention. Expand to correct it."
+              : "GitHub, portfolio & role-specific profiles"}
+          </small>
+        </span>
+        <span className={styles.disclosureIndicator} aria-hidden="true">
+          <span />
+          <svg viewBox="0 0 20 20" fill="none">
+            <path
+              d="m5 7 5 5 5-5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </summary>
+      <div className={styles.optionalBody}>{children}</div>
+    </details>
+  );
+}
+
 export default function DeveloperProfileFields({
   value,
   onChange,
   errors = {},
   disabled = false,
+  collapsibleOptionalLinks = false,
 }) {
   const id = useId();
   const fieldId = (field) => id + "-" + encodeURIComponent(field);
@@ -105,8 +156,12 @@ export default function DeveloperProfileFields({
         </div>
         {error("jobRole")}
       </fieldset>
-      <section className={styles.fieldSection}>
-        <h3>Optional Links</h3>
+      <OptionalLinksSection
+        collapsible={collapsibleOptionalLinks}
+        hasErrors={Object.keys(errors).some((field) =>
+          field.startsWith("optionalLinks."),
+        )}
+      >
         <p>
           Add your portfolio, GitHub, or role-specific profiles to give your
           technical background more context.
@@ -139,7 +194,7 @@ export default function DeveloperProfileFields({
             );
           })}
         </div>
-      </section>
+      </OptionalLinksSection>
       <section className={styles.fieldSection}>
         <h3>Your defaults</h3>
         <p>Update the resume and instructions used for your cover letters.</p>

@@ -103,9 +103,9 @@
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  border-color: #3979ed;
+  border-color: var(--profile-accent, #3979ed);
   background: #fff;
-  box-shadow: 0 0 0 3px #2563eb12;
+  box-shadow: 0 0 0 3px var(--profile-accent-ring, #2563eb12);
 }
 .field [aria-invalid="true"] {
   border-color: #d86666;
@@ -155,15 +155,15 @@
     border-color 160ms;
 }
 .roles label:hover > span {
-  border-color: #aac3ee;
+  border-color: var(--profile-accent-border, #aac3ee);
 }
 .roles input:checked + span {
-  border-color: #2563eb;
-  background: #eff5ff;
-  color: #1e56b5;
+  border-color: var(--profile-accent, #2563eb);
+  background: var(--profile-accent-soft, #eff5ff);
+  color: var(--profile-accent, #1e56b5);
 }
 .roles input:focus-visible + span {
-  outline: 3px solid #2563eb45;
+  outline: 3px solid var(--profile-accent-ring, #2563eb45);
   outline-offset: 3px;
 }
 .fields:disabled {
@@ -181,6 +181,79 @@
   color: #293e52;
   font-size: 17px;
   font-weight: 600;
+}
+/* # The profile disclosure preserves the same mounted inputs and values while
+   # keeping the account page compact. Onboarding keeps the expanded layout. */
+.optionalDisclosure {
+  margin-top: 28px;
+  border: 1px solid #e0e6df;
+  border-radius: 13px;
+  background: #fcfdfb;
+}
+.optionalDisclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 19px;
+  border-radius: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.optionalDisclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.optionalDisclosure > summary strong {
+  display: block;
+  color: #344d3c;
+  font-size: 15px;
+  font-weight: 600;
+}
+.optionalDisclosure > summary small {
+  display: block;
+  margin-top: 4px;
+  color: #7a897b;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.optionalDisclosure > summary:focus-visible {
+  outline: 3px solid var(--profile-accent-ring, #2563eb45);
+  outline-offset: 3px;
+}
+.disclosureIndicator {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  color: var(--profile-accent, #3b6250);
+  font-size: 11px;
+}
+.disclosureIndicator > span::after {
+  content: "Expand";
+}
+.disclosureIndicator svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 180ms;
+}
+.optionalDisclosure[open] > summary {
+  border-bottom: 1px solid #e5ebe2;
+  border-radius: 13px 13px 0 0;
+}
+.optionalDisclosure[open] .disclosureIndicator > span::after {
+  content: "Collapse";
+}
+.optionalDisclosure[open] .disclosureIndicator svg {
+  transform: rotate(180deg);
+}
+.optionalBody {
+  padding: 20px;
+}
+.optionalBody > p {
+  margin-bottom: 20px;
+  color: #728173;
+  font-size: 13px;
+  line-height: 1.8;
 }
 .fieldSection > p:not(.helper) {
   margin: 8px 0 20px;
@@ -284,7 +357,7 @@
   border: 1px solid #d3dfea;
   border-radius: 10px;
   background: #f8fafc;
-  color: #375674;
+  color: var(--profile-accent, #375674);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -311,7 +384,7 @@
 .loadError button {
   display: block;
   margin-top: 10px;
-  color: #245cbb;
+  color: var(--profile-accent, #245cbb);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -339,4 +412,12 @@
   .completeButton {
     transition: none;
   }
+}
+
+/* # A collapsed disclosure still signals invalid edits instead of hiding them. */
+.optionalDisclosure[data-invalid="true"] {
+  border-color: #e4bebe;
+}
+.optionalDisclosure[data-invalid="true"] > summary small {
+  color: #a15050;
 }

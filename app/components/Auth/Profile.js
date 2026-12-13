@@ -1,6 +1,8 @@
 "use client";
 
 import ProfileEditor from "./ProfileEditor";
+import AccountSecurity from "./AccountSecurity";
+import appearance from "./ProfileAppearance.module.css";
 import { signOut } from "../../../lib/auth/client";
 
 import { useState, useEffect } from "react";
@@ -171,7 +173,7 @@ function SavedLetterCard({
       exit={{ opacity: 0, y: -20, scale: 0.95 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
       layout
-      className="relative group bg-white rounded-3xl p-6 border border-slate-200/60 shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_40px_rgba(59,130,246,0.08)] hover:border-blue-200/60 transition-all duration-300"
+      className="relative group bg-white rounded-3xl p-6 border border-slate-200/60 shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgba(38,52,43,0.06)] hover:border-emerald-200/60 transition-all duration-300"
     >
       {selectionMode && (
         <div className="absolute top-4 right-4 z-10">
@@ -179,14 +181,14 @@ function SavedLetterCard({
             type="checkbox"
             checked={isSelected}
             onChange={() => onToggleSelect(letter._id)}
-            className="w-5 h-5 cursor-pointer accent-blue-600 rounded"
+            className="w-5 h-5 cursor-pointer accent-emerald-600 rounded"
           />
         </div>
       )}
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-blue-500">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-500">
             {letter.modelUsed || "AI Generated"}
           </span>
           <p className="text-xs text-slate-400 mt-1">
@@ -209,7 +211,7 @@ function SavedLetterCard({
             </span>
           )}
           {letter.plan === "pro" && (
-            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 border border-purple-100 flex items-center gap-1">
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-stone-50 text-stone-600 border border-stone-100 flex items-center gap-1">
               <FaCrown className="w-2.5 h-2.5" /> Pro
             </span>
           )}
@@ -259,7 +261,7 @@ function SavedLetterCard({
       <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
         <button
           onClick={handleCopy}
-          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-100 transition-all duration-200 active:scale-95 cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-100 transition-all duration-200 active:scale-95 cursor-pointer"
         >
           <FaCopy className="w-3 h-3" /> Copy
         </button>
@@ -391,7 +393,7 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500" />
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500" />
       </div>
     );
   }
@@ -405,7 +407,7 @@ export default function Profile() {
           </p>
           <button
             onClick={() => router.push("/auth")}
-            className="px-6 py-2.5 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-xl font-bold shadow-lg"
+            className="px-6 py-2.5 bg-stone-800 hover:bg-stone-700 text-white rounded-xl font-bold shadow-lg"
           >
             Sign In
           </button>
@@ -415,47 +417,41 @@ export default function Profile() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FAFBFF] px-4 py-24 md:px-10 relative overflow-hidden">
-      {/* Background Orbs */}
-      <div className="absolute top-0 left-0 w-full h-[400px] bg-gradient-to-b from-blue-50/60 to-transparent -z-[1] pointer-events-none" />
-      <div className="absolute w-[500px] h-[500px] bg-blue-400/8 rounded-full blur-[80px] -top-40 -left-40 pointer-events-none" />
-      <div className="absolute w-[400px] h-[400px] bg-purple-400/8 rounded-full blur-[80px] top-1/4 -right-40 pointer-events-none" />
-
-      {/* ═══ Profile Hero Card ═══ */}
+    <main className={appearance.page}>
+      {/* # Flat forest and warm paper surfaces keep the account view calm. */}
       <motion.section
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="max-w-5xl mx-auto mb-10 relative"
       >
-        {/* Gradient Banner */}
-        <div className="h-32 md:h-40 rounded-t-3xl bg-gradient-to-r from-blue-500 via-purple-500 to-blue-600 relative overflow-hidden">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiPjxwYXRoIGQ9Ik0zNiAxOGMtNi42MjcgMC0xMiA1LjM3My0xMiAxMnM1LjM3MyAxMiAxMiAxMiAxMi01LjM3MyAxMi0xMi01LjM3My0xMi0xMi0xMnptMCAxOGMtMy4zMTQgMC02LTIuNjg2LTYtNnMyLjY4Ni02IDYtNiA2IDIuNjg2IDYgNi0yLjY4NiA2LTYgNnoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
+        <div className={appearance.banner} aria-hidden="true">
+          <span>DEVELOPER WORKSPACE</span>
+          <span className={appearance.bannerLine} />
         </div>
-
         {/* Profile Content */}
         <div className="bg-white rounded-b-3xl border border-slate-200/60 border-t-0 shadow-[0_8px_40px_rgba(0,0,0,0.04)] px-6 md:px-10 pb-8 pt-0 relative">
-          {/* Avatar */}
-          <div className="flex flex-col md:flex-row items-center md:items-end gap-4 -mt-14 md:-mt-16">
-            {user.picture ? (
-              <div className="relative">
-                <div className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border-4 border-white shadow-xl ring-2 ring-blue-500/20">
-                  <Image
-                    src={user.picture}
-                    alt="Profile"
-                    width={128}
-                    height={128}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="w-28 h-28 md:w-32 md:h-32 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-4xl font-bold border-4 border-white shadow-xl ring-2 ring-blue-500/20">
-                {user.name?.charAt(0) || "U"}
-              </div>
-            )}
+          {/* # One restrained circular frame serves both photos and initials.
+              # Keep it in normal layout flow so negative margins do not pull
+              # the white content panel over the banner. */}
+          <div className={appearance.identityRow}>
+            <div className={appearance.avatar}>
+              {user.picture ? (
+                <Image
+                  src={user.picture}
+                  alt={(user.name || "User") + " profile picture"}
+                  width={88}
+                  height={88}
+                  className={appearance.avatarImage}
+                />
+              ) : (
+                <span aria-hidden="true">
+                  {user.name?.charAt(0).toUpperCase() || "U"}
+                </span>
+              )}
+            </div>
 
-            <div className="flex-1 text-center md:text-left pb-2">
+            <div className={appearance.identity}>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
                   <h1
@@ -470,7 +466,7 @@ export default function Profile() {
                   <span
                     className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border shadow-sm ${
                       user.plan === "pro"
-                        ? "bg-gradient-to-r from-purple-50 to-blue-50 text-purple-700 border-purple-200"
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
                         : "bg-slate-50 text-slate-600 border-slate-200"
                     }`}
                   >
@@ -479,7 +475,7 @@ export default function Profile() {
                         <FaCrown className="w-3 h-3 text-yellow-500" />
                         Pro Plan
                         {user.proPlanExpiry && (
-                          <span className="ml-2 pl-2 border-l border-purple-200 text-purple-600 font-semibold">
+                          <span className="ml-2 pl-2 border-l border-stone-200 text-stone-600 font-semibold">
                             {Math.max(
                               0,
                               Math.ceil(
@@ -511,7 +507,7 @@ export default function Profile() {
           {/* Stats Row */}
           <div className="grid grid-cols-2 gap-4 mt-8">
             <div className="bg-slate-50/80 rounded-2xl p-4 text-center border border-slate-100">
-              <p className="text-2xl font-black text-blue-600">
+              <p className="text-2xl font-semibold text-[#3d5f4d]">
                 {user.credits ?? 0}
               </p>
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">
@@ -519,7 +515,7 @@ export default function Profile() {
               </p>
               <div className="flex justify-center gap-3 mt-2 text-[10px] font-semibold">
                 {user.plan === "pro" && (
-                  <span className="text-purple-500">
+                  <span className="text-stone-500">
                     Pro: {user.proCredits ?? 0}
                   </span>
                 )}
@@ -532,7 +528,7 @@ export default function Profile() {
               </div>
             </div>
             <div className="bg-slate-50/80 rounded-2xl p-4 text-center border border-slate-100">
-              <p className="text-2xl font-black text-purple-600">
+              <p className="text-2xl font-semibold text-stone-700">
                 {letterLoading ? "—" : letters.length}
               </p>
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">
@@ -543,6 +539,7 @@ export default function Profile() {
 
           {/* # Shared with onboarding; edits are validated and autosaved per field. */}
           <ProfileEditor user={user} onSaved={setUser} />
+          <AccountSecurity />
         </div>
       </motion.section>
 
@@ -579,7 +576,7 @@ export default function Profile() {
                         setSelectedLetters(letters.map((l) => l._id));
                       }
                     }}
-                    className="text-sm font-semibold text-blue-600 hover:text-blue-700 transition cursor-pointer"
+                    className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition cursor-pointer"
                   >
                     {selectedLetters.length === letters.length
                       ? "Deselect All"
@@ -606,7 +603,7 @@ export default function Profile() {
               ) : (
                 <button
                   onClick={() => setSelectionMode(true)}
-                  className="px-4 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-xl text-sm font-bold transition flex items-center gap-2 cursor-pointer"
                 >
                   Select
                 </button>
@@ -627,7 +624,7 @@ export default function Profile() {
             animate={{ opacity: 1, scale: 1 }}
             className="py-20 text-center bg-white/60 backdrop-blur-xl border-2 border-dashed border-slate-200 rounded-3xl shadow-sm"
           >
-            <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
               <span className="text-4xl">📝</span>
             </div>
             <h3
@@ -644,7 +641,7 @@ export default function Profile() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => router.push("/dashboard")}
-              className="px-8 py-3.5 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-full font-extrabold shadow-[0_10px_20px_rgba(59,130,246,0.3)] hover:shadow-[0_15px_30px_rgba(59,130,246,0.4)] transition-all cursor-pointer"
+              className="px-8 py-3.5 bg-stone-800 hover:bg-stone-700 text-white rounded-full font-extrabold shadow-sm hover:shadow-md transition-all cursor-pointer"
             >
               Go to Dashboard
             </motion.button>

@@ -20,14 +20,6 @@ const labels = {
     "Check your inbox.",
     "Enter the eight-digit code we sent to verify your email address.",
   ],
-  forgot: [
-    "Let's get you back in.",
-    "We'll email a code so you can choose a new password.",
-  ],
-  reset: [
-    "Choose a new password.",
-    "Enter your emailed code and a new, unique passphrase.",
-  ],
 };
 
 export default function AuthPage() {
@@ -86,14 +78,6 @@ export default function AuthPage() {
         setNotice(result.message);
       } else if (mode === "verify") {
         finish(await authRequest("verify-email", { code }));
-      } else if (mode === "forgot") {
-        const result = await authRequest("forgot-password", { email });
-        setMode("reset");
-        setNotice(result.message);
-      } else {
-        const result = await authRequest("reset-password", { code, password });
-        changeMode("login");
-        setNotice(result.message);
       }
     } catch (error) {
       setNotice(error.message);
@@ -104,20 +88,20 @@ export default function AuthPage() {
   }
 
   const inputClass =
-    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100 disabled:opacity-60";
-  const showPassword = ["login", "signup", "reset"].includes(mode);
+    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
+  const showPassword = ["login", "signup"].includes(mode);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-16">
+    <main className="min-h-screen bg-stone-50 px-5 pt-28 pb-16">
       <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
           <Link
             href="/"
-            className="text-sm font-semibold text-slate-500 hover:text-violet-700"
+            className="text-sm font-semibold text-slate-500 hover:text-emerald-700"
           >
             ← Back to CovGen
           </Link>
-          <p className="mt-16 font-mono text-xs uppercase tracking-[0.2em] text-violet-600">
+          <p className="mt-16 font-mono text-xs uppercase tracking-[0.2em] text-emerald-600">
             Built for software engineers
           </p>
           <h1 className="mt-5 text-5xl font-semibold leading-tight tracking-tight text-slate-950">
@@ -143,7 +127,7 @@ export default function AuthPage() {
             href="/"
             className="text-lg font-bold tracking-tight text-slate-950"
           >
-            CovGen<span className="text-violet-600">.</span>
+            CovGen<span className="text-emerald-600">.</span>
           </Link>
           <h2 className="mt-8 text-3xl font-semibold tracking-tight text-slate-950">
             {labels[mode][0]}
@@ -216,7 +200,7 @@ export default function AuthPage() {
                   />
                 </label>
               )}
-              {["login", "signup", "forgot"].includes(mode) && (
+              {["login", "signup"].includes(mode) && (
                 <label className="block text-sm font-medium text-slate-700">
                   Email address
                   <input
@@ -230,7 +214,7 @@ export default function AuthPage() {
                   />
                 </label>
               )}
-              {["verify", "reset"].includes(mode) && (
+              {mode === "verify" && (
                 <label className="block text-sm font-medium text-slate-700">
                   Verification code
                   <input
@@ -252,7 +236,7 @@ export default function AuthPage() {
               )}
               {showPassword && (
                 <label className="block text-sm font-medium text-slate-700">
-                  {mode === "reset" ? "New password" : "Password"}
+                  Password
                   <input
                     className={inputClass}
                     type="password"
@@ -276,14 +260,14 @@ export default function AuthPage() {
               {notice && (
                 <p
                   role="status"
-                  className="rounded-xl bg-violet-50 p-4 text-sm leading-6 text-violet-900"
+                  className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"
                 >
                   {notice}
                 </p>
               )}
               <button
                 type="submit"
-                className="w-full rounded-xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-wait disabled:opacity-60"
+                className="w-full rounded-xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
               >
                 {loading
                   ? "Please wait…"
@@ -291,29 +275,25 @@ export default function AuthPage() {
                       login: "Sign in",
                       signup: "Verify email and continue",
                       verify: "Verify and set up profile",
-                      forgot: "Send reset code",
-                      reset: "Update password",
                     }[mode]}
               </button>
             </fieldset>
           </form>
 
           <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
-            {mode === "login" ? (
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => changeMode("forgot")}
-                className="font-medium text-violet-700 hover:underline"
+            {["login", "signup"].includes(mode) ? (
+              <Link
+                href="/reset-password"
+                className="font-medium text-emerald-700 hover:underline"
               >
-                Forgot password?
-              </button>
+                Forgot your password?
+              </Link>
             ) : (
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => changeMode("login")}
-                className="font-medium text-violet-700 hover:underline"
+                className="font-medium text-emerald-700 hover:underline"
               >
                 Back to sign in
               </button>
@@ -326,16 +306,6 @@ export default function AuthPage() {
                 className="text-slate-500 hover:underline"
               >
                 Start again / request a new code
-              </button>
-            )}
-            {mode === "reset" && (
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => changeMode("forgot")}
-                className="text-slate-500 hover:underline"
-              >
-                Request a new code
               </button>
             )}
           </div>
