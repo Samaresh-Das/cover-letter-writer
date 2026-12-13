@@ -1,30 +1,26 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from "next/server";
 
-// Routes that should redirect to /dashboard if user is already logged in
-const AUTH_ROUTES = ['/', '/auth'];
-
-// Routes that require a token; redirect to /auth if missing
-const PROTECTED_ROUTES = ['/dashboard', '/profile'];
-
+// # Cookie presence cannot establish authentication, and HttpOnly API cookies are
+// # intentionally scoped away from page requests. AuthGuard handles routing while
+// # Express verifies the session for every protected operation.
 export function middleware(request) {
-  const { pathname } = request.nextUrl;
-  const token = request.cookies.get('token')?.value;
-
-  // If user is authenticated and trying to visit landing or auth page → go to dashboard
-  if (token && AUTH_ROUTES.includes(pathname)) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
-
-  // If user is NOT authenticated and trying to visit a protected route → go to auth
-  if (!token && PROTECTED_ROUTES.some(route => pathname.startsWith(route))) {
-    return NextResponse.redirect(new URL('/', request.url));
-  }
-
   const response = NextResponse.next();
-  response.headers.set('x-next-pathname', pathname);
+  response.headers.set("x-next-pathname", request.nextUrl.pathname);
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
+  response.headers.set("X-Frame-Options", "DENY");
+  if (process.env.NODE_ENV === "production") {
+    response.headers.set("Strict-Transport-Security", "max-age=31536000");
+  }
   return response;
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)'],
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+  ],
 };

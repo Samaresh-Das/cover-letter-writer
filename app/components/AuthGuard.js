@@ -1,49 +1,74 @@
-'use client';
+﻿"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { authRequest, saveUser } from "../../lib/auth/client";
 
-// /resumes is protected because every resume API route is scoped by JWT auth in
-// covgen-server/routes/resume-routes.js. Keeping the frontend route protected
-// prevents unauthenticated users from reaching upload/analysis UI that would
-// immediately fail backend authorization.
-const PROTECTED_ROUTES = ['/dashboard', '/profile', '/onboarding', '/resumes'];
+const PROTECTED_ROUTES = [
+  "/dashboard",
+  "/profile",
+  "/onboarding",
+  "/resumes",
+  "/usage",
+  "/purchases",
+];
 
+// # Client routing is a convenience only: APIs independently verify the HttpOnly
+// # session and server-side revocation. Never authorize using cached profile data.
 export default function AuthGuard({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [authorized, setAuthorized] = useState(false);
+  const [authorizedPath, setAuthorizedPath] = useState("");
 
   useEffect(() => {
-    const checkAuth = () => {
-      const token = localStorage.getItem('token');
-      const registrationToken = localStorage.getItem('registrationToken');
-      const isProtectedRoute = PROTECTED_ROUTES.some(route => pathname.startsWith(route));
-
-      // Allow /onboarding if user has either token or registrationToken
-      if (pathname.startsWith('/onboarding') && (token || registrationToken)) {
-        setAuthorized(true);
-        return;
+    let cancelled = false;
+    const protectedRoute = PROTECTED_ROUTES.some(
+      (route) => pathname === route || pathname.startsWith(route + "/"),
+    );
+    if (!protectedRoute) return;
+    async function check() {
+      try {
+        if (pathname === "/onboarding") {
+          try {
+            await authRequest("registration");
+            if (!cancelled) setAuthorizedPath(pathname);
+            return;
+          } catch {
+            // # Completed legacy accounts can still update onboarding.
+          }
+        }
+        const result = await authRequest("session");
+        if (!cancelled) {
+          saveUser(result.user);
+          setAuthorizedPath(pathname);
+        }
+      } catch {
+        if (!cancelled) {
+          localStorage.removeItem("user");
+          localStorage.removeItem("token");
+          localStorage.removeItem("registrationToken");
+          router.replace("/auth");
+        }
       }
-
-      if (isProtectedRoute && !token) {
-        setAuthorized(false);
-        router.push('/');
-      } else {
-        setAuthorized(true);
-      }
+    }
+    check();
+    return () => {
+      cancelled = true;
     };
-
-    checkAuth();
   }, [pathname, router]);
 
-  if (!authorized && PROTECTED_ROUTES.some(route => pathname.startsWith(route))) {
+  const protectedRoute = PROTECTED_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(route + "/"),
+  );
+  if (protectedRoute && authorizedPath !== pathname) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div
+        className="flex min-h-[60vh] items-center justify-center text-sm text-slate-500"
+        role="status"
+      >
+        Opening your workspace…
       </div>
     );
   }
-
   return children;
 }

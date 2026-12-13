@@ -1,261 +1,357 @@
-'use client';
+﻿"use client";
 
-import { GoogleLogin } from '@react-oauth/google';
-import axios from 'axios';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import Image from 'next/image';
-import toast from 'react-hot-toast';
-import { motion } from 'motion/react';
-import Link from 'next/link';
+import { useState } from "react";
+import { GoogleLogin } from "@react-oauth/google";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import toast from "react-hot-toast";
+import { authRequest, saveUser } from "../../lib/auth/client";
+
+const labels = {
+  login: [
+    "Welcome back, developer.",
+    "Sign in to your developer resume and cover letter workspace.",
+  ],
+  signup: [
+    "Your next role starts here.",
+    "Create your account, verify your email, and set up your developer profile.",
+  ],
+  verify: [
+    "Check your inbox.",
+    "Enter the eight-digit code we sent to verify your email address.",
+  ],
+  forgot: [
+    "Let's get you back in.",
+    "We'll email a code so you can choose a new password.",
+  ],
+  reset: [
+    "Choose a new password.",
+    "Enter your emailed code and a new, unique passphrase.",
+  ],
+};
 
 export default function AuthPage() {
   const router = useRouter();
+  const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const handleGoogleSuccess = async (credentialResponse) => {
+  // # One destination handler keeps Google and email authentication aligned.
+  // # Tokens never enter component state or browser-readable storage.
+  function finish(result) {
+    if (result.requiresRegistration) {
+      router.push("/onboarding");
+    } else {
+      saveUser(result.user);
+      router.push(
+        result.onboardingComplete === false ? "/onboarding" : "/dashboard",
+      );
+    }
+    router.refresh();
+  }
+
+  function changeMode(next) {
+    setMode(next);
+    setPassword("");
+    setCode("");
+    setNotice("");
+  }
+
+  async function googleSuccess(response) {
     setLoading(true);
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/google`, {
-        credential: credentialResponse.credential,
-      });
-
-      const { token, onboardingComplete, user, requiresRegistration } = response.data;
-
-      if (requiresRegistration) {
-        // New user: do not save user data, save registration token and redirect to onboarding
-        localStorage.setItem('registrationToken', token);
-        // Set cookie so middleware allows /onboarding access
-        document.cookie = `registrationToken=${token}; path=/; max-age=3600; SameSite=Lax`; // 1 hour
-        toast.success('Google verification successful. Please complete your profile.', { id: 'auth-register' });
-        router.push('/onboarding');
-      } else {
-        // Existing user
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`; // 7 days
-
-        toast.success('Successfully logged in!', { id: 'auth-login' });
-
-        if (!onboardingComplete) {
-          router.push('/onboarding');
-        } else {
-          router.push('/dashboard');
-        }
-      }
+      finish(await authRequest("google", { credential: response.credential }));
     } catch (error) {
-      console.error('Login failed:', error);
-      toast.error(error.response?.data?.message || 'Authentication failed. Please try again.', { id: 'auth-error' });
+      toast.error(error.message);
+    } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleGoogleFailure = () => {
-    toast.error('Google Sign In was unsuccessful. Try again later.');
-  };
+  async function submit(event) {
+    event.preventDefault();
+    setLoading(true);
+    setNotice("");
+    try {
+      if (mode === "login") {
+        finish(await authRequest("login", { email, password }));
+      } else if (mode === "signup") {
+        const result = await authRequest("signup", { name, email, password });
+        setPassword("");
+        setMode("verify");
+        setNotice(result.message);
+      } else if (mode === "verify") {
+        finish(await authRequest("verify-email", { code }));
+      } else if (mode === "forgot") {
+        const result = await authRequest("forgot-password", { email });
+        setMode("reset");
+        setNotice(result.message);
+      } else {
+        const result = await authRequest("reset-password", { code, password });
+        changeMode("login");
+        setNotice(result.message);
+      }
+    } catch (error) {
+      setNotice(error.message);
+      toast.error(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const inputClass =
+    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100 disabled:opacity-60";
+  const showPassword = ["login", "signup", "reset"].includes(mode);
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
-
-
-      {/* Animated Background */}
-      <div className="absolute inset-0 bg-slate-50" />
-
-      {/* Mesh gradient blobs */}
-      <motion.div
-        animate={{
-          x: [0, 30, -20, 0],
-          y: [0, -40, 20, 0],
-          scale: [1, 1.1, 0.95, 1],
-        }}
-        transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/30 blur-[100px]"
-      />
-      <motion.div
-        animate={{
-          x: [0, -20, 30, 0],
-          y: [0, 30, -20, 0],
-          scale: [1, 0.95, 1.1, 1],
-        }}
-        transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/25 blur-[100px]"
-      />
-      <motion.div
-        animate={{
-          x: [0, 15, -15, 0],
-          y: [0, -15, 15, 0],
-        }}
-        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-[30%] left-[40%] w-[300px] h-[300px] rounded-full bg-orange-200/20 blur-[80px]"
-      />
-
-      {/* Subtle grid pattern */}
-      <div
-        className="absolute inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.1) 1px, transparent 1px)
-          `,
-          backgroundSize: '40px 40px',
-        }}
-      />
-
-      {/* Main Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full max-w-md mx-4"
-      >
-        {/* Back to home */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="mb-6"
-        >
+    <main className="min-h-screen bg-slate-50 px-5 py-16">
+      <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-2 lg:items-center">
+        <div className="hidden lg:block">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-800 transition-colors group"
+            className="text-sm font-semibold text-slate-500 hover:text-violet-700"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:-translate-x-0.5 transition-transform">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-            Back to home
+            ← Back to CovGen
           </Link>
-        </motion.div>
-
-        <div className="bg-white/80 backdrop-blur-2xl rounded-3xl border border-slate-200/60 shadow-[0_8px_40px_rgba(0,0,0,0.06)] p-8 md:p-10">
-
-          {/* Logo + Header */}
-          <div className="flex flex-col items-center text-center mb-8">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
-              className="w-16 h-16 rounded-2xl overflow-hidden ring-1 ring-slate-200/50 shadow-lg mb-5"
-            >
-              <Image
-                src="/logo.jpg"
-                alt="CovGen Logo"
-                width={64}
-                height={64}
-                quality={100}
-                unoptimized={true}
-                className="object-cover w-full h-full"
-              />
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15, duration: 0.4 }}
-              className="text-2xl font-bold text-slate-950 tracking-tight mb-2"
-            >
-              Welcome to CovGen
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.4 }}
-              className="text-sm text-slate-500 max-w-xs leading-relaxed"
-            >
-              Sign in to build ATS-optimized resumes and generate tailored cover letters with AI.
-            </motion.p>
+          <p className="mt-16 font-mono text-xs uppercase tracking-[0.2em] text-violet-600">
+            Built for software engineers
+          </p>
+          <h1 className="mt-5 text-5xl font-semibold leading-tight tracking-tight text-slate-950">
+            Your experience.
+            <br />A stronger application.
+          </h1>
+          <p className="mt-6 max-w-md text-lg leading-8 text-slate-600">
+            Build a role-specific developer resume and a cover letter that
+            connects your technical work to the job.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-3 text-sm text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-white px-4 py-2">
+              Developer resumes
+            </span>
+            <span className="rounded-full border border-slate-200 bg-white px-4 py-2">
+              Tailored cover letters
+            </span>
           </div>
-
-          {/* Free Credits Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.4 }}
-            className="mb-8 p-4 rounded-2xl bg-gradient-to-br from-amber-50/80 to-orange-50/50 border border-amber-200/40"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
-                <svg className="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                  <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">10 Free Credits Every Month</h3>
-                <p className="text-xs text-slate-500 mt-0.5">No credit card required to get started.</p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Divider */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="relative mb-8 mx-auto"
-          >
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200/60" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-white/80 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Continue with</span>
-            </div>
-          </motion.div>
-
-          {/* Google Login */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35, duration: 0.4 }}
-          >
-            {loading ? (
-              <div className="flex items-center justify-center py-4">
-                <div className="relative">
-                  <div className="w-8 h-8 rounded-full border-2 border-slate-200" />
-                  <div className="absolute inset-0 w-8 h-8 rounded-full border-2 border-slate-900 border-t-transparent animate-spin" />
-                </div>
-                <span className="ml-3 text-sm font-medium text-slate-600">Signing you in...</span>
-              </div>
-            ) : (
-              <div className="flex justify-center w-full">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={handleGoogleFailure}
-                  theme="filled_black"
-                  size="large"
-                  shape="pill"
-                  text="continue_with"
-                  logo_alignment="center"
-                />
-              </div>
-            )}
-          </motion.div>
-
-          {/* Terms */}
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.45 }}
-            className="mt-6 text-center text-[11px] text-slate-400 leading-relaxed"
-          >
-            By continuing, you agree to our{' '}
-            <Link href="/terms-and-conditions" className="underline hover:text-slate-600 transition-colors">Terms of Service</Link>
-            {' '}and{' '}
-            <Link href="/privacy-policy" className="underline hover:text-slate-600 transition-colors">Privacy Policy</Link>.
-          </motion.p>
         </div>
 
-        {/* Trusted by badge below card */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="mt-6 text-center"
-        >
-          <p className="text-xs text-slate-400 font-medium">
-            Trusted by <span className="text-slate-600 font-semibold">5,000+</span> job seekers worldwide
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/40 sm:p-10">
+          <Link
+            href="/"
+            className="text-lg font-bold tracking-tight text-slate-950"
+          >
+            CovGen<span className="text-violet-600">.</span>
+          </Link>
+          <h2 className="mt-8 text-3xl font-semibold tracking-tight text-slate-950">
+            {labels[mode][0]}
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-slate-500">
+            {labels[mode][1]}
           </p>
-        </motion.div>
-      </motion.div>
-    </div>
+
+          {["login", "signup"].includes(mode) && (
+            <>
+              <div
+                className="mt-7 flex rounded-xl bg-slate-100 p-1"
+                aria-label="Account access"
+              >
+                {["login", "signup"].map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => changeMode(tab)}
+                    className={
+                      "flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold " +
+                      (mode === tab
+                        ? "bg-white text-slate-950 shadow-sm"
+                        : "text-slate-500")
+                    }
+                    aria-pressed={mode === tab}
+                  >
+                    {tab === "login" ? "Sign in" : "Create account"}
+                  </button>
+                ))}
+              </div>
+              <div
+                className={
+                  "mt-7 flex justify-center " +
+                  (loading ? "pointer-events-none opacity-50" : "")
+                }
+                aria-busy={loading}
+              >
+                <GoogleLogin
+                  onSuccess={googleSuccess}
+                  onError={() =>
+                    toast.error("Google sign-in failed. Please try again.")
+                  }
+                  theme="outline"
+                  shape="pill"
+                  text="continue_with"
+                />
+              </div>
+              <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
+                <span className="h-px flex-1 bg-slate-200" />
+                or continue with email
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+            </>
+          )}
+
+          <form onSubmit={submit} className="mt-6 space-y-5">
+            <fieldset disabled={loading} className="space-y-5">
+              {mode === "signup" && (
+                <label className="block text-sm font-medium text-slate-700">
+                  Name
+                  <input
+                    className={inputClass}
+                    autoComplete="name"
+                    required
+                    maxLength={100}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                  />
+                </label>
+              )}
+              {["login", "signup", "forgot"].includes(mode) && (
+                <label className="block text-sm font-medium text-slate-700">
+                  Email address
+                  <input
+                    className={inputClass}
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </label>
+              )}
+              {["verify", "reset"].includes(mode) && (
+                <label className="block text-sm font-medium text-slate-700">
+                  Verification code
+                  <input
+                    className={inputClass + " font-mono tracking-[0.3em]"}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{8}"
+                    maxLength={8}
+                    required
+                    value={code}
+                    onChange={(event) =>
+                      setCode(event.target.value.replace(/\D/g, ""))
+                    }
+                  />
+                  <span className="mt-2 block text-xs font-normal text-slate-500">
+                    Your code expires in 10 minutes.
+                  </span>
+                </label>
+              )}
+              {showPassword && (
+                <label className="block text-sm font-medium text-slate-700">
+                  {mode === "reset" ? "New password" : "Password"}
+                  <input
+                    className={inputClass}
+                    type="password"
+                    autoComplete={
+                      mode === "login" ? "current-password" : "new-password"
+                    }
+                    required
+                    minLength={mode === "login" ? 1 : 15}
+                    maxLength={128}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  {mode !== "login" && (
+                    <span className="mt-2 block text-xs font-normal leading-5 text-slate-500">
+                      Use 15–128 characters. A unique passphrase works well.
+                      Password managers and paste are supported.
+                    </span>
+                  )}
+                </label>
+              )}
+              {notice && (
+                <p
+                  role="status"
+                  className="rounded-xl bg-violet-50 p-4 text-sm leading-6 text-violet-900"
+                >
+                  {notice}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-wait disabled:opacity-60"
+              >
+                {loading
+                  ? "Please wait…"
+                  : {
+                      login: "Sign in",
+                      signup: "Verify email and continue",
+                      verify: "Verify and set up profile",
+                      forgot: "Send reset code",
+                      reset: "Update password",
+                    }[mode]}
+              </button>
+            </fieldset>
+          </form>
+
+          <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
+            {mode === "login" ? (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => changeMode("forgot")}
+                className="font-medium text-violet-700 hover:underline"
+              >
+                Forgot password?
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => changeMode("login")}
+                className="font-medium text-violet-700 hover:underline"
+              >
+                Back to sign in
+              </button>
+            )}
+            {mode === "verify" && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => changeMode("signup")}
+                className="text-slate-500 hover:underline"
+              >
+                Start again / request a new code
+              </button>
+            )}
+            {mode === "reset" && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => changeMode("forgot")}
+                className="text-slate-500 hover:underline"
+              >
+                Request a new code
+              </button>
+            )}
+          </div>
+          <p className="mt-8 text-xs leading-5 text-slate-500">
+            By continuing, you agree to our{" "}
+            <Link href="/terms-and-conditions" className="underline">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy-policy" className="underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </section>
+      </div>
+    </main>
   );
 }

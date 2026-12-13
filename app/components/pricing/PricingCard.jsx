@@ -1,79 +1,123 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { FaCheck } from 'react-icons/fa';
+﻿import React from "react";
+import { FaArrowRight, FaCheck } from "react-icons/fa";
+import styles from "./Pricing.module.css";
 
-export const PricingCard = ({ 
-    title, 
-    price, 
-    credits, 
-    features, 
-    badge, 
-    buttonText, 
-    onAction, 
-    isPopular,
-    isSubscription = false,
-    isLoading = false,
-    isCurrentPlan = false
+// # All offer data comes from the pricing page. This component controls visual
+// # hierarchy only: price, credit cadence, features, badges, and purchase states
+// # retain the same rendering rules and action callbacks as the previous cards.
+export const PricingCard = ({
+  title,
+  price,
+  credits,
+  features,
+  badge,
+  buttonText,
+  onAction,
+  isPopular,
+  isSubscription = false,
+  isLoading = false,
+  isCurrentPlan = false,
 }) => {
-    return (
-        <motion.div 
-            whileHover={{ y: -8 }}
-            className={`relative p-8 rounded-3xl border flex flex-col h-full bg-white transition-all duration-300 ${
-                isPopular 
-                ? 'border-blue-500 shadow-[0_20px_40px_rgba(59,130,246,0.15)] ring-1 ring-blue-500' 
-                : 'border-slate-200 shadow-lg hover:border-blue-200 hover:shadow-xl'
-            }`}
-        >
-            {badge && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                    <span className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
-                        {badge}
-                    </span>
-                </div>
-            )}
-            
-            <div className="text-center mb-6">
-                <h3 className="text-xl font-bold text-slate-900 mb-2">{title}</h3>
-                <div className="flex items-end justify-center gap-1">
-                    <span className="text-4xl font-black text-slate-900">
-                        {price === 0 ? 'Free' : `₹${price}`}
-                    </span>
-                    {isSubscription && price > 0 && <span className="text-slate-500 mb-1">/month</span>}
-                </div>
-                <div className="mt-4 inline-block bg-slate-100 text-slate-700 px-4 py-1.5 rounded-full text-sm font-semibold">
-                    {credits} Credits {isSubscription ? (price === 0 ? '/day' : '/month') : ''}
-                </div>
-            </div>
-
-            <div className="flex-grow">
-                <ul className="space-y-3 mb-8">
-                    {features.map((feature, idx) => (
-                        <li key={idx} className="flex items-start gap-3 text-slate-600">
-                            <FaCheck className="text-green-500 mt-1 flex-shrink-0" />
-                            <span className="text-sm">{feature}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-
-            <button
-                onClick={onAction}
-                disabled={isLoading || isCurrentPlan}
-                className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm transition-all duration-300 cursor-pointer flex justify-center items-center ${
-                    isCurrentPlan
-                    ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                    : isPopular
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-500/30'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                } ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
-            >
-                {isLoading ? (
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                ) : buttonText}
-            </button>
-        </motion.div>
+  // # Pointer position updates CSS variables directly so the reflected glass
+  // # highlight follows the cursor without rerendering prices or payment state.
+  const moveReflection = (event) => {
+    if (event.pointerType === "touch") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty(
+      "--pointer-x",
+      event.clientX - bounds.left + "px",
     );
+    event.currentTarget.style.setProperty(
+      "--pointer-y",
+      event.clientY - bounds.top + "px",
+    );
+  };
+
+  return (
+    <article
+      className={styles.card}
+      data-popular={Boolean(isPopular)}
+      data-subscription={isSubscription}
+      data-free={price === 0}
+      data-current={isCurrentPlan}
+      onPointerMove={moveReflection}
+      onPointerLeave={(event) => {
+        event.currentTarget.style.removeProperty("--pointer-x");
+        event.currentTarget.style.removeProperty("--pointer-y");
+      }}
+    >
+      <div className={styles.cardReflection} aria-hidden="true" />
+      <div className={styles.cardTop}>
+        <h3>{title}</h3>
+        {badge && <span className={styles.badge}>{badge}</span>}
+      </div>
+
+      <div className={styles.planVisual} aria-hidden="true">
+        <div className={styles.liquidLens}>
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className={styles.creditStrata}>
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+
+      <div className={styles.priceRow}>
+        <span className={styles.price}>
+          {price === 0 ? "Free" : "₹" + price}
+        </span>
+        {isSubscription && price > 0 && (
+          <span className={styles.period}>/month</span>
+        )}
+      </div>
+      <div className={styles.creditAllowance}>
+        <span className={styles.creditGlyph} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span>
+          {credits} Credits{" "}
+          {isSubscription ? (price === 0 ? "/day" : "/month") : ""}
+        </span>
+      </div>
+
+      <ul className={styles.features}>
+        {features.map((feature, index) => (
+          <li key={index}>
+            <span className={styles.featureCheck} aria-hidden="true">
+              <FaCheck />
+            </span>
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={onAction}
+        disabled={isLoading || isCurrentPlan}
+        aria-busy={isLoading}
+        aria-label={isLoading ? buttonText + " — opening checkout" : undefined}
+        className={styles.action}
+      >
+        {isLoading ? (
+          <span
+            className={styles.spinner}
+            role="status"
+            aria-label="Opening checkout"
+          />
+        ) : (
+          <>
+            <span>{buttonText}</span>
+            {!isCurrentPlan && <FaArrowRight aria-hidden="true" />}
+          </>
+        )}
+      </button>
+    </article>
+  );
 };
