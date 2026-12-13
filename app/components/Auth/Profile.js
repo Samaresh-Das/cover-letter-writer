@@ -5,7 +5,7 @@ import AccountSecurity from "./AccountSecurity";
 import appearance from "./ProfileAppearance.module.css";
 import { signOut } from "../../../lib/auth/client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   FaSignOutAlt,
   FaDownload,
@@ -23,6 +23,9 @@ import toast from "react-hot-toast";
 import { jsPDF } from "jspdf";
 
 // ─── Utility: Sanitize JD into a clean paragraph ───
+// # Nine saved letters form three desktop rows; smaller screens keep their existing columns.
+const LETTERS_PER_PAGE = 9;
+
 function cleanJobDescription(raw) {
   if (!raw) return "";
   return raw
@@ -171,7 +174,7 @@ function SavedLetterCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20, scale: 0.95 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
+      transition={{ duration: 0.3, delay: (index % LETTERS_PER_PAGE) * 0.05 }}
       layout
       className="relative group bg-white rounded-3xl p-6 border border-slate-200/60 shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgba(38,52,43,0.06)] hover:border-emerald-200/60 transition-all duration-300"
     >
@@ -311,6 +314,43 @@ export default function Profile() {
   const [selectedLetters, setSelectedLetters] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [showBulkConfirm, setShowBulkConfirm] = useState(false);
+  const [letterPage, setLetterPage] = useState(1);
+  const savedLettersRef = useRef(null);
+  const pageCount = Math.max(1, Math.ceil(letters.length / LETTERS_PER_PAGE));
+  const currentPage = Math.min(letterPage, pageCount);
+  const pageStart = (currentPage - 1) * LETTERS_PER_PAGE;
+  const visibleLetters = letters.slice(pageStart, pageStart + LETTERS_PER_PAGE);
+  const allVisibleSelected =
+    visibleLetters.length > 0 &&
+    visibleLetters.every((letter) => selectedLetters.includes(letter._id));
+
+  // # Clamp after deletion so removing the last card cannot leave an empty page
+  // # or restore an obsolete page number if the list later grows again.
+  useEffect(() => {
+    setLetterPage((page) => Math.min(page, pageCount));
+  }, [pageCount]);
+
+  // # Keep page links bounded for large collections while retaining the first,
+  // # last and nearby pages. Gaps are rendered as noninteractive ellipses.
+  const pageLinks =
+    pageCount <= 7
+      ? Array.from({ length: pageCount }, (_, index) => index + 1)
+      : [
+          ...new Set([
+            1,
+            currentPage - 1,
+            currentPage,
+            currentPage + 1,
+            pageCount,
+          ]),
+        ]
+          .filter((page) => page >= 1 && page <= pageCount)
+          .sort((left, right) => left - right);
+
+  const changeLetterPage = (page) => {
+    setLetterPage(Math.max(1, Math.min(page, pageCount)));
+    savedLettersRef.current?.scrollIntoView({ block: "start" });
+  };
 
   // Load user from localStorage
   useEffect(() => {
@@ -358,6 +398,9 @@ export default function Profile() {
 
   const handleDeleteLetter = (id) => {
     setLetters((prev) => prev.filter((l) => l._id !== id));
+    setSelectedLetters((prev) =>
+      prev.filter((selectedId) => selectedId !== id),
+    );
   };
 
   const handleBulkDelete = async () => {
@@ -544,7 +587,7 @@ export default function Profile() {
       </motion.section>
 
       {/* ═══ Saved Cover Letters ═══ */}
-      <section className="max-w-5xl mx-auto">
+      <section ref={savedLettersRef} className="max-w-5xl mx-auto scroll-mt-24">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -570,17 +613,20 @@ export default function Profile() {
                 <>
                   <button
                     onClick={() => {
-                      if (selectedLetters.length === letters.length) {
-                        setSelectedLetters([]);
-                      } else {
-                        setSelectedLetters(letters.map((l) => l._id));
-                      }
+                      // # Select only this page; existing selections on other
+                      // # pages stay explicit in the total Delete count.
+                      const visibleIds = visibleLetters.map(
+                        (letter) => letter._id,
+                      );
+                      setSelectedLetters((previous) =>
+                        allVisibleSelected
+                          ? previous.filter((id) => !visibleIds.includes(id))
+                          : [...new Set([...previous, ...visibleIds])],
+                      );
                     }}
                     className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition cursor-pointer"
                   >
-                    {selectedLetters.length === letters.length
-                      ? "Deselect All"
-                      : "Select All"}
+                    {allVisibleSelected ? "Deselect page" : "Select page"}
                   </button>
                   <button
                     onClick={() => setShowBulkConfirm(true)}
@@ -649,11 +695,11 @@ export default function Profile() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             <AnimatePresence mode="popLayout">
-              {letters.map((letter, idx) => (
+              {visibleLetters.map((letter, idx) => (
                 <SavedLetterCard
                   key={letter._id}
                   letter={letter}
-                  index={idx}
+                  index={pageStart + idx}
                   userPlan={user.plan}
                   onDelete={handleDeleteLetter}
                   selectionMode={selectionMode}
@@ -669,6 +715,66 @@ export default function Profile() {
               ))}
             </AnimatePresence>
           </div>
+        )}
+        {!letterLoading && letters.length > LETTERS_PER_PAGE && (
+          <nav
+            aria-label="Saved cover letter pages"
+            className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white px-4 py-4 sm:flex-row sm:px-5"
+          >
+            <p
+              className="text-sm text-stone-500"
+              role="status"
+              aria-live="polite"
+            >
+              Showing {pageStart + 1}–
+              {Math.min(pageStart + LETTERS_PER_PAGE, letters.length)} of{" "}
+              {letters.length} letters
+              <span className="sr-only">
+                . Page {currentPage} of {pageCount}.
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => changeLetterPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              {pageLinks.map((page, index) => (
+                <span key={page} className="flex items-center gap-1.5">
+                  {index > 0 && page - pageLinks[index - 1] > 1 && (
+                    <span aria-hidden="true" className="px-1 text-stone-400">
+                      …
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={"Page " + page}
+                    aria-current={page === currentPage ? "page" : undefined}
+                    onClick={() => changeLetterPage(page)}
+                    className={
+                      "min-w-9 rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700 " +
+                      (page === currentPage
+                        ? "bg-stone-800 text-white"
+                        : "text-stone-600 hover:bg-stone-100")
+                    }
+                  >
+                    {page}
+                  </button>
+                </span>
+              ))}
+              <button
+                type="button"
+                onClick={() => changeLetterPage(currentPage + 1)}
+                disabled={currentPage === pageCount}
+                className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
         )}
       </section>
 
